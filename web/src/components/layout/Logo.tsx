@@ -4,8 +4,8 @@ import Image from "next/image";
  * `markOnly` dipakai sidebar saat terkuncup jadi rail ikon.
  *
  * Wordmark dihilangkan lewat conditional render, bukan dibungkus elemen baru:
- * login/page.tsx:46 mewarnainya lewat selektor `[&_span]:text-white
- * [&_span_span]:text-brass-300` yang bergantung pada tepat satu span luar dan
+ * login/page.tsx mewarnainya lewat selektor `[&_span]:text-white
+ * [&_span_span]:text-brand-500` yang bergantung pada tepat satu span luar dan
  * satu span bersarang. Pembungkus tambahan merusak logo di layar login tanpa
  * error apa pun.
  */

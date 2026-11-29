@@ -245,7 +245,10 @@ class _Banner extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Monitoring kualitas air', style: TextStyle(color: Color(0xFFC4E3D9))),
+              const Text(
+                'Monitoring kualitas air',
+                style: TextStyle(color: cBrand, fontSize: 26, fontWeight: FontWeight.w700),
+              ),
               const Text(
                 'Dashboard',
                 style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700),

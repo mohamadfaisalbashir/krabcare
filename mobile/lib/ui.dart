@@ -144,7 +144,7 @@ class Logo extends StatelessWidget {
             const TextSpan(text: 'Krab'),
             TextSpan(
               text: 'Care',
-              style: TextStyle(color: light ? const Color(0xFFDDAE64) : cBrand600),
+              style: TextStyle(color: light ? cBrand : cBrand600),
             ),
           ],
         ),
