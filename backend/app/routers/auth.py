@@ -34,6 +34,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 # Dipasang di endpoint yang menerima sandi/token tebakan atau mengirim email:
 # 10 permintaan per IP per endpoint tiap 5 menit (core/rate_limit.py).
 _BATAS = [Depends(batas_laju())]
+# Login lebih longgar: operator di satu lokasi kolam berbagi IP publik.
+_BATAS_LOGIN = [Depends(batas_laju(maks=30))]
 
 
 @router.post("/register", response_model=UserOut, status_code=201, dependencies=_BATAS)
@@ -46,7 +48,7 @@ async def register(payload: UserRegisterIn, db: AsyncSession = Depends(get_db)) 
     return UserOut.model_validate(user)
 
 
-@router.post("/login", response_model=TokenOut, dependencies=_BATAS)
+@router.post("/login", response_model=TokenOut, dependencies=_BATAS_LOGIN)
 async def login(payload: UserLoginIn, db: AsyncSession = Depends(get_db)) -> TokenOut:
     """Tukar email+password jadi JWT access token."""
     try:
