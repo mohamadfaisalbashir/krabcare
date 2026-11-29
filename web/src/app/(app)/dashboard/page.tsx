@@ -324,7 +324,7 @@ export default function DashboardPage() {
         <div className="relative px-5 pb-32 pt-6 sm:px-8 sm:pb-36">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="font-display text-2xl font-semibold text-brand-500 sm:text-3xl">
+              <p className="font-display text-2xl font-semibold text-brass-300 sm:text-3xl">
                 Monitoring kualitas air
               </p>
               <h1 className="mt-1.5 truncate font-display text-2xl font-semibold text-white sm:text-3xl">

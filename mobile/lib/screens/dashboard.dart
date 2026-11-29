@@ -247,7 +247,7 @@ class _Banner extends StatelessWidget {
             children: [
               const Text(
                 'Monitoring kualitas air',
-                style: TextStyle(color: cBrand, fontSize: 26, fontWeight: FontWeight.w700),
+                style: TextStyle(color: Color(0xFFC4E3D9), fontSize: 26, fontWeight: FontWeight.w700),
               ),
               const Text(
                 'Dashboard',
