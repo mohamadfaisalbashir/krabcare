@@ -18,7 +18,8 @@ export default function Logo({
 }) {
   return (
     <div className={`flex items-center gap-2.5 ${className ?? ""}`}>
-      {/* unoptimized: berkasnya sudah WebP kecil (144px, cukup untuk layar 4x). */}
+      {/* unoptimized: berkasnya sudah WebP 384px, cukup untuk logo 96px
+          di panel login pada layar 4x. */}
       <Image
         src="/logo.webp"
         alt=""

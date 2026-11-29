@@ -95,7 +95,8 @@ export default function LoginPage() {
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-linear-to-r from-hero-deep/90 via-hero-deep/75 to-hero-deep/55"
         />
-        <Logo className="relative [&_span]:text-white [&_span_span]:text-brass-300" />
+        {/* Logo besar khusus panel ini. -mt-2 mengurangi jarak atas dari lg:p-12. */}
+        <Logo className="relative -mt-2 gap-3! [&_img]:size-24 [&_span]:text-3xl [&_span]:text-white [&_span_span]:text-brass-300" />
         <div className="relative max-w-md">
           <Waves className="mb-5 h-9 w-9 text-brass-300" strokeWidth={1.6} />
           <h2 className="font-display text-3xl font-semibold leading-snug text-white">
