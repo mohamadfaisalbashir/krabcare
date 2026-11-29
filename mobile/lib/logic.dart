@@ -222,6 +222,17 @@ Future<({List<Json> rows, bool truncated})> fetchAllReadings(
   return (rows: rows.reversed.toList(), truncated: true);
 }
 
+/// Seberapa jauh satu rantai paging sudah berjalan, 0..1 (fraksi di ExportPanel.tsx).
+/// Backend tidak memberi total baris, tapi datanya urut terbaru dulu, jadi waktu
+/// baris terakhir menunjukkan sudah sampai mana di rentang [start, end]. Halaman
+/// tidak penuh berarti rantainya selesai.
+double fraksi(String? waktuTerakhir, bool penuh, String start, String end) {
+  if (!penuh || waktuTerakhir == null) return 1;
+  final akhir = DateTime.parse(end);
+  final total = akhir.difference(DateTime.parse(start)).inMilliseconds;
+  return (akhir.difference(DateTime.parse(waktuTerakhir)).inMilliseconds / total).clamp(0.0, 1.0);
+}
+
 String _cell(String s) => RegExp(r'[",\n;]').hasMatch(s) ? '"${s.replaceAll('"', '""')}"' : s;
 
 /// Detik antara jam device (`time`) dan jam backend (`received_at`). Boleh negatif.

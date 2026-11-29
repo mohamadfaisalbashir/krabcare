@@ -549,19 +549,19 @@ class _ExportSheetState extends State<ExportSheet> {
   String urutan = 'terlama'; // urutan baris di berkas; 'terlama' = perilaku awal
   int intervalMenit = 0; // satu baris per device tiap N menit; 0 = semua data
   bool busy = false;
-  int progress = 0;
+  int progress = 0; // persen
   String? error, note;
 
   /// Satu device terpilih, atau null kalau unduhan mencakup beberapa device.
   Sensor? get _satuDevice => widget.sensors.length == 1 ? widget.sensors.first : null;
 
-  /// Riwayat amonia terukur; endpoint ini punya offset, jadi paging biasa cukup.
-  /// Dengan satu device, device_id dikirim supaya jatah halamannya tidak terbagi.
-  Future<List<Json>> _ambilAmonia(String start, String end) async {
+  /// Riwayat amonia terukur satu device; endpoint ini punya offset, jadi paging
+  /// biasa cukup. Per device supaya jatah halamannya tidak terbagi.
+  Future<List<Json>> _ambilAmonia(int deviceId, String start, String end, void Function(List<Json>) onPage) async {
     final semua = <Json>[];
     for (var i = 0; i < maxPages; i++) {
       final page = await api.getAmmoniaHistory(
-        deviceId: _satuDevice?.deviceId,
+        deviceId: deviceId,
         startTime: start,
         endTime: end,
         onlyMeasured: true,
@@ -569,6 +569,7 @@ class _ExportSheetState extends State<ExportSheet> {
         offset: i * chunk,
       );
       semua.addAll(page);
+      onPage(page);
       if (page.length < chunk) break;
     }
     return semua;
@@ -587,6 +588,18 @@ class _ExportSheetState extends State<ExportSheet> {
       progress = 0;
     });
     try {
+      final r = dayRangeToIso(from, to);
+
+      // Satu entri per rantai paging (reading + amonia per device). Persen =
+      // rata-ratanya, ditahan di 99 sampai berkasnya selesai dibuat.
+      final jalan = <String, double>{};
+      final totalRantai = widget.sensors.length * 2;
+      void lapor(String kunci, double f) {
+        jalan[kunci] = f;
+        final jumlah = jalan.values.fold(0.0, (a, b) => a + b);
+        if (mounted) setState(() => progress = (jumlah / totalRantai * 100).floor().clamp(0, 99));
+      }
+
       Future<List<Json>> getPage({
         required int deviceId,
         required String startTime,
@@ -600,14 +613,32 @@ class _ExportSheetState extends State<ExportSheet> {
           limit: limit,
           intervalMinutes: intervalMenit,
         );
-        if (mounted) setState(() => progress += rows.length);
+        lapor('r$deviceId', fraksi(rows.lastOrNull?['time'], rows.length == limit, r.start, r.end));
         return rows;
       }
 
-      final r = dayRangeToIso(from, to);
-      final results = await Future.wait(
-        widget.sensors.map((s) => fetchAllReadings(getPage, s.deviceId, r.start, r.end)),
-      );
+      // Paralel antar device, berurutan di dalam satu device. Amonia diambil
+      // bersamaan, bukan sesudahnya: tidak bergantung pada reading.
+      late final List<({List<Json> rows, bool truncated})> results;
+      late final List<List<Json>> amoniaPerDevice;
+      await Future.wait<void>([
+        Future.wait(
+          widget.sensors.map((s) => fetchAllReadings(getPage, s.deviceId, r.start, r.end)),
+        ).then((x) => results = x),
+        Future.wait(
+          widget.sensors.map(
+            (s) => _ambilAmonia(
+              s.deviceId,
+              r.start,
+              r.end,
+              (page) => lapor(
+                'a${s.deviceId}',
+                fraksi(page.lastOrNull?['target_time'], page.length == chunk, r.start, r.end),
+              ),
+            ),
+          ),
+        ).then((x) => amoniaPerDevice = x),
+      ]);
       final naik = results.expand((x) => x.rows).toList()
         ..sort((a, b) => DateTime.parse(a['time']).compareTo(DateTime.parse(b['time'])));
       final rows = urutan == 'terbaru' ? naik.reversed.toList() : naik;
@@ -619,7 +650,7 @@ class _ExportSheetState extends State<ExportSheet> {
           ? <String>[]
           : [paramSel];
       final kolamByDevice = {for (final s in widget.sensors) s.deviceId: s.kolamNama};
-      final amonia = petaAmonia(await _ambilAmonia(r.start, r.end));
+      final amonia = petaAmonia(amoniaPerDevice.expand((x) => x).toList());
       final name = namaBerkas(_satuDevice?.deviceCode ?? 'semua', params, isoDay(from), isoDay(to), format);
 
       final Uint8List bytes = format == 'xlsx'
@@ -780,7 +811,7 @@ class _ExportSheetState extends State<ExportSheet> {
           FilledButton.icon(
             onPressed: busy ? null : unduh,
             icon: const Icon(Icons.download),
-            label: Text(busy ? 'Mengunduh… $progress baris' : 'Unduh'),
+            label: Text(busy ? 'Mengunduh… $progress%' : 'Unduh'),
           ),
         ],
       ),

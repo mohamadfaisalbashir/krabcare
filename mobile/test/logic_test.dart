@@ -74,6 +74,16 @@ void main() {
     expect(r.rows.length, chunk + 1);
   });
 
+  test('fraksi: kemajuan dari waktu baris terakhir, selalu 0..1', () {
+    const start = '2026-09-01T00:00:00.000Z', end = '2026-09-11T00:00:00.000Z';
+    expect(fraksi('2026-09-08T12:00:00Z', true, start, end), 0.25);
+    expect(fraksi('2026-09-06T07:00:00+07:00', true, start, end), 0.5); // offset WIB
+    expect(fraksi('2026-09-08T12:00:00Z', false, start, end), 1); // halaman tidak penuh = selesai
+    expect(fraksi(null, false, start, end), 1); // halaman kosong
+    expect(fraksi('2026-08-01T00:00:00Z', true, start, end), 1);
+    expect(fraksi('2026-10-01T00:00:00Z', true, start, end), 0);
+  });
+
   test('toCsv: header, latensi, nilai mentah', () {
     final csv = toCsv([baris(0, 3)], paramKeys, {1: 'Kolam A'}, tanpaAmonia);
     expect(
