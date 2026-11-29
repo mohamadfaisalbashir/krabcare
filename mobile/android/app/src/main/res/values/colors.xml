@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sama dengan warna utama mode terang di lib/ui.dart. -->
+    <color name="notification_color">#12838C</color>
+</resources>

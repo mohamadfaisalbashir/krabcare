@@ -135,11 +135,7 @@ class Logo extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      CircleAvatar(
-        radius: 15,
-        backgroundColor: cBrand,
-        child: Icon(Icons.waves, size: 18, color: cBrand50),
-      ),
+      Image.asset('assets/logo.webp', width: 36, height: 36, excludeFromSemantics: true),
       const SizedBox(width: 8),
       Text.rich(
         TextSpan(

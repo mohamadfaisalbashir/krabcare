@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   title: "KrabCare · Monitoring kualitas air budidaya kepiting",
   description:
     "Sistem monitoring kualitas air pada budidaya kepiting sistem vertikal (apartemen), multi-kolam dan multi-pengguna.",
-  // Ikon ada di web/public/ (hasil favicon.io), bukan konvensi app/icon.*
-  // Next: satu paket itu sudah memuat banyak ukuran, apple-touch-icon, dan
+  // Ikon ada di web/public/ (dibuat dari krabcare_logo.png), bukan konvensi
+  // app/icon.* Next: satu paket itu sudah memuat banyak ukuran, apple-touch-icon, dan
   // manifest, jadi cukup ditaut lewat metadata.
   icons: {
     icon: [
