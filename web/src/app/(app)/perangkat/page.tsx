@@ -311,10 +311,10 @@ export default function PerangkatPage() {
             </h3>
           </div>
           <p className="mb-4 text-sm text-muted">
-            Ganti INSERT manual ke database. device_code harus persis sama
-            dengan yang dikirim firmware (case-sensitive). Device baru lahir
-            belum terklaim kolam mana pun; Anda dapat langsung memasangkannya
-            ke kolam pengguna dari panel di bawah.
+            Daftarkan perangkat baru di sini. Isi kode perangkat sama persis
+            dengan kode di alat, termasuk huruf besar dan kecilnya. Setelah
+            terdaftar, perangkat bisa langsung dipasang ke kolam pengguna lewat
+            panel di bawah.
           </p>
           <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
             <Input
