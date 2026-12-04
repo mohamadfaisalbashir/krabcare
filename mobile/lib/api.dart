@@ -293,4 +293,6 @@ class _Api {
   Future<void> deleteAllNotifications() => _request('DELETE', '/notifications');
   Future<void> registerPushToken(String fcmToken) =>
       _request('POST', '/notifications/push-tokens', body: {'fcm_token': fcmToken, 'platform': 'android'});
+  Future<void> unregisterPushToken(String fcmToken) =>
+      _request('DELETE', '/notifications/push-tokens', query: {'fcm_token': fcmToken});
 }

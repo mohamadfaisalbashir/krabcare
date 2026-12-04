@@ -78,6 +78,18 @@ async def mark_notification_read(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notifikasi tidak ditemukan")
 
 
+# Wajib di atas DELETE /{notification_id}: kalau di bawahnya, "push-tokens"
+# tertangkap route id (int) dan dibalas 422.
+@router.delete("/push-tokens", status_code=204)
+async def unregister_push_token(
+    fcm_token: str = Query(min_length=1),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Lepas token FCM perangkat ini saat logout."""
+    await notification_service.unregister_push_token(db, current_user, fcm_token)
+
+
 @router.delete("/{notification_id}", status_code=204)
 async def delete_notification(
     notification_id: IdPath,

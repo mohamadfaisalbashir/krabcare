@@ -173,6 +173,20 @@ Future<void> registerPush() async {
   }
 }
 
+/// Lepas token FCM perangkat ini dari akun di backend, selagi sesi masih ada.
+/// Tidak dipanggil dari logout(): logout juga jalan saat 401, dan request
+/// ber-auth di sana memicu 401 lagi. Offline tidak boleh menahan logout.
+Future<void> unregisterPush() async {
+  if (!pushReady) return;
+  try {
+    // ignore: deprecated_member_use
+    final t = await FirebaseMessaging.instance.getToken().timeout(const Duration(seconds: 5));
+    if (t != null) await api.unregisterPushToken(t).timeout(const Duration(seconds: 5));
+  } catch (e) {
+    debugPrint('Lepas token push gagal: $e');
+  }
+}
+
 /// Sesudah token tersimpan: ambil profil, daftarkan push, masuk ke Shell.
 Future<void> enterApp() async {
   currentUser.value = await api.getMe();
@@ -180,8 +194,8 @@ Future<void> enterApp() async {
   navigatorKey.currentState!.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const Shell()), (_) => false);
 }
 
-/// Buang sesi. Backend tidak punya endpoint hapus push token, jadi token FCM
-/// perangkat ini dihapus di sisi Firebase: push berikutnya ke token lama gagal.
+/// Buang sesi. Token FCM juga dihapus di sisi Firebase sebagai lapis kedua
+/// setelah unregisterPush; ini satu-satunya lapis saat sesi habis (401).
 Future<void> logout() async {
   if (token == null) return; // 401 dari beberapa request paralel cukup ditangani sekali.
   await saveToken(null);
@@ -198,6 +212,7 @@ Future<void> logout() async {
 
 Future<void> confirmLogout(BuildContext context) async {
   if (await confirm(context, 'Keluar dari akun ini? Anda perlu masuk lagi untuk membuka dashboard.', ok: 'Keluar')) {
+    await unregisterPush();
     await logout();
   }
 }

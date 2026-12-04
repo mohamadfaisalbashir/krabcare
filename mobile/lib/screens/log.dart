@@ -466,7 +466,8 @@ class _LogScreenState extends State<LogScreen> {
         ),
       ),
       subtitle: Text(formatWaktu(r['time']), style: TextStyle(color: cBrand700)),
-      trailing: v == null ? null : StatusBadge(statusOf(param, v)),
+      // Bacaan ada tapi nilainya kosong = sensor tidak terbaca (nilaiError).
+      trailing: StatusBadge(v == null ? 'ERROR' : statusOf(param, v)),
     );
   }
 
@@ -490,7 +491,7 @@ class _LogScreenState extends State<LogScreen> {
         ),
       ),
       subtitle: Text(formatWaktu(r['target_time']), style: TextStyle(color: cBrand700)),
-      trailing: status == null ? null : StatusBadge(status),
+      trailing: pct == null ? const StatusBadge('ERROR') : (status == null ? null : StatusBadge(status)),
     );
   }
 

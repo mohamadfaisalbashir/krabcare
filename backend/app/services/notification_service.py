@@ -752,3 +752,11 @@ async def register_push_token(db: AsyncSession, user: User, fcm_token: str, plat
     )
     await db.execute(stmt)
     await db.commit()
+
+
+async def unregister_push_token(db: AsyncSession, user: User, fcm_token: str) -> None:
+    """Lepas token FCM milik `user` (logout), supaya perangkat ini tidak di-push lagi."""
+    await db.execute(
+        delete(PushToken).where(PushToken.user_id == user.id, PushToken.fcm_token == fcm_token)
+    )
+    await db.commit()

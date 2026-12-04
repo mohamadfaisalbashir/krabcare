@@ -631,7 +631,11 @@ function LogHistorisView() {
                     </p>
                   </div>
                   <div className="shrink-0">
-                    {status && <StatusBadge status={status} size="sm" />}
+                    {r.fraction_nh3_pct == null ? (
+                      <StatusBadge status="ERROR" size="sm" />
+                    ) : (
+                      status && <StatusBadge status={status} size="sm" />
+                    )}
                   </div>
                 </div>
               );
@@ -682,9 +686,11 @@ function LogHistorisView() {
                 {/* Dibungkus supaya bisa shrink-0: StatusBadge tidak menerima
                     className, dan tanpa ini badge-nya kegencet di layar 375px. */}
                 <div className="shrink-0">
-                  {value != null && (
-                    <StatusBadge status={statusOf(param as ParamKey, value)} size="sm" />
-                  )}
+                  {/* Bacaan ada tapi nilainya kosong = sensor tidak terbaca (nilaiError). */}
+                  <StatusBadge
+                    status={value == null ? "ERROR" : statusOf(param as ParamKey, value)}
+                    size="sm"
+                  />
                 </div>
               </div>
             );
