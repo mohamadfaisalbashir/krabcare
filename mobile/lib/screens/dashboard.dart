@@ -1255,7 +1255,7 @@ class _AmoniaCell extends StatelessWidget {
           bahayaMulai: amoniaBerbahaya / amoniaSkalaMaks,
           color: statusColor(status),
         ),
-        _LabelTrack('0', '0 s/d ${formatFraksi(amoniaPerhatian)}%', numStr(amoniaSkalaMaks)),
+        _LabelTrack('0', '0 s/d ${formatFraksi(amoniaPerhatian)}%', 'Bahaya ≥${formatFraksi(amoniaBerbahaya)}%'),
       ],
     );
   }

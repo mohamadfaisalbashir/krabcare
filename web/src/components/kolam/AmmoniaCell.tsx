@@ -9,7 +9,6 @@ import {
   AMBANG,
   AMONIA_UI,
   LOG_PARAM_AMONIA,
-  SKALA_MAKS,
   formatFraksi,
   riskToStatus,
   skalaPersen,
@@ -183,7 +182,9 @@ function renderTerkini(
             <span className="text-center text-status-aman">
               0 s/d {formatFraksi(AMBANG.perhatian)}%
             </span>
-            <span className="text-right">{SKALA_MAKS}</span>
+            <span className="text-right text-status-bahaya">
+              Bahaya ≥{formatFraksi(AMBANG.berbahaya)}%
+            </span>
           </div>
         </div>
       </>
