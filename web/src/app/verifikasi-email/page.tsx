@@ -18,14 +18,13 @@ import FormMessage, { type Message } from "@/components/ui/FormMessage";
 // kalau tokennya bermasalah.
 function VerifikasiEmail() {
   const router = useRouter();
-  const token = useSearchParams().get("token") ?? "";
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token") ?? "";
 
   const [status, setStatus] = useState<"memproses" | "berhasil" | "gagal">(
     token ? "memproses" : "gagal"
   );
-  const [error, setError] = useState<string | null>(
-    token ? null : "Token aktivasi tidak ditemukan pada tautan."
-  );
+  const [error, setError] = useState<string | null>(null);
 
   // Kirim ulang link, untuk token kedaluwarsa/terlanjur dipakai.
   const [email, setEmail] = useState("");
@@ -40,8 +39,41 @@ function VerifikasiEmail() {
   const sudahJalan = useRef(false);
 
   useEffect(() => {
-    if (!token || sudahJalan.current) return;
+    if (sudahJalan.current) return;
     sudahJalan.current = true;
+
+    const emailParam =
+      searchParams.get("email") ||
+      (typeof window !== "undefined"
+        ? sessionStorage.getItem("krabcare_last_email")
+        : null);
+
+    if (emailParam) {
+      setEmail(emailParam);
+    }
+
+    // Jika tidak ada token di URL (user datang dari /login untuk kirim ulang),
+    // langsung kirim ulang otomatis jika email sudah tersimpan tanpa perlu klik lagi.
+    if (!token) {
+      if (emailParam) {
+        setMengirim(true);
+        api
+          .resendVerification(emailParam)
+          .then((res) => {
+            setTerkirim({ type: "ok", text: res.detail });
+          })
+          .catch((err: unknown) => {
+            setTerkirim({
+              type: "err",
+              text: err instanceof Error ? err.message : "Gagal mengirim ulang.",
+            });
+          })
+          .finally(() => {
+            setMengirim(false);
+          });
+      }
+      return;
+    }
 
     api
       .verifyEmail(token)
@@ -53,7 +85,7 @@ function VerifikasiEmail() {
         setStatus("gagal");
         setError(err instanceof Error ? err.message : "Link aktivasi tidak valid.");
       });
-  }, [token, router]);
+  }, [token, router, searchParams]);
 
   async function handleKirimUlang(e: React.FormEvent) {
     e.preventDefault();
@@ -90,9 +122,13 @@ function VerifikasiEmail() {
 
   return (
     <div className="mt-7 space-y-4">
-      <p className="rounded-lg bg-status-bahayaBg px-3.5 py-2.5 text-sm text-status-bahaya">
-        {error}
-      </p>
+      {error && (
+        <p className="rounded-lg bg-status-bahayaBg px-3.5 py-2.5 text-sm text-status-bahaya">
+          {error}
+        </p>
+      )}
+
+      <FormMessage message={terkirim} />
 
       <form onSubmit={handleKirimUlang} className="space-y-4">
         <Input
@@ -108,8 +144,6 @@ function VerifikasiEmail() {
           {mengirim ? "Mengirim..." : "Kirim ulang link aktivasi"}
         </Button>
       </form>
-
-      <FormMessage message={terkirim} />
     </div>
   );
 }

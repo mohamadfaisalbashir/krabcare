@@ -14,6 +14,15 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  // untuk remember email
+  function handleEmailChange(val: string) {
+    setEmail(val);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("krabcare_last_email", val);
+    }
+  }
+
   // Token operator jadi 30 hari. Admin tetap 1 hari, diputuskan backend.
   const [ingat, setIngat] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -53,6 +62,7 @@ export default function LoginPage() {
       // object; data user diambil terpisah lewat GET /auth/me.
       const { access_token } = await api.login(email, password, ingat);
       window.localStorage.setItem("access_token", access_token);
+      sessionStorage.removeItem("krabcare_last_email");
       const me = await api.getMe();
       setUser(me);
       if (me.role === "admin") {
@@ -129,7 +139,7 @@ export default function LoginPage() {
               type="email"
               placeholder="nama@email.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => handleEmailChange(e.target.value)}
               required
               autoComplete="email"
             />
@@ -158,6 +168,11 @@ export default function LoginPage() {
                 </label>
                 <Link
                   href="/lupa-sandi"
+                  onClick={() => {
+                    if (email && typeof window !== "undefined") {
+                      sessionStorage.setItem("krabcare_last_email", email);
+                    }
+                  }}
                   className="inline-block py-1 text-sm font-medium text-aksen hover:underline"
                 >
                   Lupa sandi?
@@ -166,9 +181,22 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <p className="rounded-lg bg-status-bahayaBg px-3.5 py-2.5 text-sm text-status-bahaya">
-                {error}
-              </p>
+              <div className="rounded-lg bg-status-bahayaBg px-3.5 py-2.5 text-sm text-status-bahaya">
+                <p>{error}</p>
+                {/verifikasi|aktif|aktivasi/i.test(error) && (
+                  <Link
+                    href="/verifikasi-email"
+                    onClick={() => {
+                      if (email && typeof window !== "undefined") {
+                        sessionStorage.setItem("krabcare_last_email", email);
+                      }
+                    }}
+                    className="mt-1.5 inline-block font-semibold underline hover:opacity-80"
+                  >
+                    Kirim ulang link verifikasi
+                  </Link>
+                )}
+              </div>
             )}
 
             <Button type="submit" fullWidth disabled={loading}>

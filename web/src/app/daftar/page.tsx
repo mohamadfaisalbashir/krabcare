@@ -19,6 +19,9 @@ export default function DaftarPage() {
   const [error, setError] = useState<string | null>(null);
   const [perluVerifikasi, setPerluVerifikasi] = useState(false);
 
+  const [resending, setResending] = useState(false);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -26,6 +29,9 @@ export default function DaftarPage() {
     try {
       // Backend register hanya mengembalikan UserOut (tanpa token).
       await api.register(email, password, nama);
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("krabcare_last_email", email);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Pendaftaran gagal. Coba lagi.");
       setLoading(false);
@@ -48,6 +54,21 @@ export default function DaftarPage() {
     }
   }
 
+  async function handleResend() {
+    setResending(true);
+    setResendMsg(null);
+    try {
+      const res = await api.resendVerification(email);
+      setResendMsg(res.detail);
+    } catch (err) {
+      setResendMsg(
+        err instanceof Error ? err.message : "Gagal mengirim ulang email."
+      );
+    } finally {
+      setResending(false);
+    }
+  }
+
   if (perluVerifikasi) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-bg p-6">
@@ -65,12 +86,21 @@ export default function DaftarPage() {
               dibuat. Kami mengirim link aktivasi ke alamat itu. Buka linknya dulu,
               baru akunnya bisa dipakai masuk.
             </p>
-            <Link
-              href="/verifikasi-email"
-              className="mt-4 inline-block py-1 text-sm font-semibold text-aksen hover:underline"
+
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resending}
+              className="mt-4 inline-block py-1 text-sm font-semibold text-aksen hover:underline disabled:opacity-50"
             >
-              Tidak menerima emailnya?
-            </Link>
+              {resending ? "Mengirim ulang..." : "Tidak menerima emailnya? Kirim ulang"}
+            </button>
+
+            {resendMsg && (
+              <p className="mt-2 text-xs font-medium text-status-aman">
+                {resendMsg}
+              </p>
+            )}
           </div>
         </div>
       </main>

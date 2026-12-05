@@ -1,3 +1,4 @@
+// mobile/lib/screens/auth.dart
 // Login, Daftar, Lupa sandi. Verifikasi email & reset sandi selesai di halaman
 // web: tautan di email mengarah ke sana (FRONTEND_*_URL di backend).
 import 'package:flutter/material.dart';
@@ -105,7 +106,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final form = GlobalKey<FormState>();
   final email = TextEditingController(), password = TextEditingController();
-  bool busy = false, hide = true, belumVerifikasi = false, ingat = false;
+  bool busy = false, hide = true, belumVerifikasi = false;
   String? error, info;
 
   Future<void> submit() async {
@@ -117,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
       belumVerifikasi = false;
     });
     try {
-      final res = await api.login(email.text.trim(), password.text, remember: ingat);
+      final res = await api.login(email.text.trim(), password.text);
       await saveToken(res['access_token']);
       await enterApp();
     } catch (e) {
@@ -178,19 +179,15 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
       ),
-      Row(
-        children: [
-          Checkbox(value: ingat, onChanged: (v) => setState(() => ingat = v ?? false)),
-          GestureDetector(
-            onTap: () => setState(() => ingat = !ingat),
-            child: Text('Ingat saya', style: TextStyle(color: cInk)),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => LupaSandiScreen(initialEmail: email.text.trim())),
           ),
-          const Spacer(),
-          TextButton(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LupaSandiScreen())),
-            child: const Text('Lupa sandi?'),
-          ),
-        ],
+          child: const Text('Lupa sandi?'),
+        ),
       ),
       ErrorText(error),
       if (info != null) Text(info!, style: TextStyle(color: statusColor('Aman'))),
@@ -315,7 +312,8 @@ class _DaftarScreenState extends State<DaftarScreen> {
 }
 
 class LupaSandiScreen extends StatefulWidget {
-  const LupaSandiScreen({super.key});
+  const LupaSandiScreen({super.key, this.initialEmail});
+  final String? initialEmail;
   @override
   State<LupaSandiScreen> createState() => _LupaSandiScreenState();
 }
@@ -323,8 +321,16 @@ class LupaSandiScreen extends StatefulWidget {
 class _LupaSandiScreenState extends State<LupaSandiScreen> {
   final form = GlobalKey<FormState>();
   final email = TextEditingController();
-  bool busy = false, terkirim = false;
-  String? error;
+  bool busy = false, terkirim = false, resending = false;
+  String? error, info;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialEmail != null && widget.initialEmail!.isNotEmpty) {
+      email.text = widget.initialEmail!;
+    }
+  }
 
   Future<void> submit() async {
     if (!form.currentState!.validate()) return;
@@ -342,6 +348,22 @@ class _LupaSandiScreenState extends State<LupaSandiScreen> {
     }
   }
 
+  Future<void> kirimUlang() async {
+    setState(() {
+      resending = true;
+      info = null;
+      error = null;
+    });
+    try {
+      await api.forgotPassword(email.text.trim());
+      setState(() => info = 'Instruksi pemulihan baru sudah dikirim. Cek kotak masuk Anda.');
+    } catch (e) {
+      setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => resending = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => _AuthScaffold(
     title: 'Lupa kata sandi',
@@ -351,7 +373,14 @@ class _LupaSandiScreenState extends State<LupaSandiScreen> {
               'Instruksi telah dikirim. Jika email itu terdaftar, buka tautan di email untuk '
               'membuat kata sandi baru, lalu masuk kembali di aplikasi ini.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            if (info != null) Text(info!, style: TextStyle(color: statusColor('Aman'))),
+            ErrorText(error),
+            OutlinedButton(
+              onPressed: resending ? null : kirimUlang,
+              child: Text(resending ? 'Mengirim ulang…' : 'Tidak menerima emailnya? Kirim ulang'),
+            ),
+            const SizedBox(height: 8),
             FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Ke halaman masuk')),
           ]
         : [
@@ -387,8 +416,10 @@ void _selesai(BuildContext context) {
 /// Dibuka dari tautan email `…/verifikasi-email?token=…` (bukaTautan di main.dart).
 /// Porting web/src/app/verifikasi-email/page.tsx. Token sekali pakai: dipanggil sekali di initState.
 class VerifikasiEmailScreen extends StatefulWidget {
-  const VerifikasiEmailScreen({super.key, required this.token});
+  const VerifikasiEmailScreen({super.key, required this.token, this.initialEmail, this.autoResend = false});
   final String? token;
+  final String? initialEmail;
+  final bool autoResend;
   @override
   State<VerifikasiEmailScreen> createState() => _VerifikasiEmailScreenState();
 }
@@ -402,10 +433,15 @@ class _VerifikasiEmailScreenState extends State<VerifikasiEmailScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialEmail != null && widget.initialEmail!.isNotEmpty) {
+      email.text = widget.initialEmail!;
+    }
     final t = widget.token;
     if (t == null || t.isEmpty) {
       berhasil = false;
-      error = 'Token aktivasi tidak ditemukan pada tautan.';
+      if (widget.autoResend && email.text.trim().isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => kirimUlang());
+      }
     } else {
       _verifikasi(t);
     }

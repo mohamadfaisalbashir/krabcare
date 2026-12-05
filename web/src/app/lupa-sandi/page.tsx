@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import Logo from "@/components/layout/Logo";
@@ -13,6 +13,16 @@ export default function LupaSandiPage() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
+
+  // Mengambil email otomatis jika user sebelumnya mengetik di halaman login
+  useEffect(() => {
+    const savedEmail = sessionStorage.getItem("krabcare_last_email");
+    if (savedEmail) {
+      setEmail(savedEmail);
+    }
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -20,6 +30,7 @@ export default function LupaSandiPage() {
     setLoading(true);
     try {
       await api.forgotPassword(email);
+      sessionStorage.setItem("krabcare_last_email", email);
       setSent(true);
     } catch (err) {
       setError(
@@ -29,6 +40,21 @@ export default function LupaSandiPage() {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResend() {
+    setResending(true);
+    setResendMsg(null);
+    try {
+      await api.forgotPassword(email);
+      setResendMsg("Instruksi pemulihan baru sudah dikirim. Cek kotak masuk Anda.");
+    } catch (err) {
+      setResendMsg(
+        err instanceof Error ? err.message : "Gagal mengirim ulang instruksi."
+      );
+    } finally {
+      setResending(false);
     }
   }
 
@@ -84,9 +110,25 @@ export default function LupaSandiPage() {
               Instruksi telah dikirim
             </h2>
             <p className="mt-1.5 text-sm text-muted">
-              Periksa kotak masuk <span className="font-medium text-ink">{email}</span>{" "}
-              untuk melanjutkan pemulihan kata sandi.
+              Periksa kotak masuk{" "}
+              <span className="font-medium text-ink">{email}</span> untuk
+              melanjutkan pemulihan kata sandi.
             </p>
+
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resending}
+              className="mt-4 inline-block py-1 text-sm font-semibold text-brand-500 hover:underline disabled:opacity-50"
+            >
+              {resending ? "Mengirim ulang..." : "Tidak menerima emailnya? Kirim ulang"}
+            </button>
+
+            {resendMsg && (
+              <p className="mt-2 text-xs font-medium text-status-aman">
+                {resendMsg}
+              </p>
+            )}
           </div>
         )}
       </div>
